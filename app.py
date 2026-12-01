@@ -1,15 +1,17 @@
-
-from flask import Flask
+from flask import Flask, render_template_string
 import os
-
 app = Flask(__name__)
-
-@app.route("/")
+PAGE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Watcher</title><style>body{background:#101827;color:#e5edf7;font:16px system-ui;margin:0}main{max-width:850px;margin:40px auto;padding:20px}section{background:#1e293b;padding:20px;border-radius:14px;margin:16px 0}label{display:block;margin:12px 0}input,select,button{font:inherit;padding:9px;border-radius:7px;border:1px solid #64748b}button{background:#2563eb;color:white;cursor:pointer;margin:5px}video{width:100%;max-height:480px;background:black}small{color:#b8c6d9} .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}</style><main><h1>Video Watcher</h1><small>Local video playback • Your files stay in your browser</small><section><label>Select your videos <input id="files" type="file" accept="video/*" multiple></label><div class="settings"><label>Plays per video <input id="repeat" type="number" min="1" max="10000" value="5"></label><label>Feed rounds <input id="rounds" type="number" min="1" max="10000" value="1"></label><label>Speed <select id="speed"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label><label><input id="shuffle" type="checkbox"> Shuffle</label></div></section><section><video id="player" controls playsinline></video><div><button id="start">Start</button><button id="stop">Stop</button><button id="next">Next video</button></div><p id="status" role="status">Select videos to begin.</p><p id="count">Completed plays: 0</p></section><small>Keep this tab open. This version does not automate external websites or include AI recognition.</small></main><script>
+const $=id=>document.getElementById(id), v=$('player');
+let files=[],index=0,play=1,round=1,completed=0,repeat=1,rounds=1,speed=1,running=false,url=null;
+function stop(message='Stopped'){running=false;v.pause();v.removeAttribute('src');v.load();if(url){URL.revokeObjectURL(url);url=null;} $('status').textContent=message;}
+function load(){if(!running)return;v.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(files[index]);v.src=url;v.playbackRate=speed;$('status').textContent=`${files[index].name} | Video ${index+1}/${files.length} | Play ${play}/${repeat} | Round ${round}/${rounds}`;v.play().catch(()=>{if(running)$('status').textContent+=' — press Play if playback is blocked.';});}
+function advance(){play=1;index++;if(index>=files.length){index=0;round++;}if(round>rounds){stop('Session complete');return;}load();}
+$('start').onclick=()=>{stop();files=Array.from($('files').files);if(!files.length){$('status').textContent='Choose at least one video.';return;}if(!$('repeat').checkValidity()||!$('rounds').checkValidity()){ $('status').textContent='Enter counts between 1 and 10000.';return;}repeat=Number($('repeat').value);rounds=Number($('rounds').value);if(!Number.isInteger(repeat)||!Number.isInteger(rounds)||repeat<1||rounds<1){$('status').textContent='Enter positive whole numbers.';return;}speed=Number($('speed').value);if($('shuffle').checked){for(let i=files.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[files[i],files[j]]=[files[j],files[i]];}}index=0;play=1;round=1;completed=0;$('count').textContent='Completed plays: 0';running=true;load();};
+$('stop').onclick=()=>stop();$('next').onclick=()=>{if(running)advance();};v.onended=()=>{if(!running)return;completed++;$('count').textContent='Completed plays: '+completed;if(play<repeat){play++;load();}else advance();};v.onerror=()=>{if(running)stop('Cannot play this file. Try a browser-supported MP4 or WebM.');};
+</script></html>'''
+@app.get('/')
 def home():
-    return "Video Watcher is running successfully!"
-
-if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", 10000))
-    )
+    return render_template_string(PAGE)
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 10000)))
