@@ -1,0 +1,4 @@
+opencv-python
+Pillow
+torch
+transformers>=4.48,<5
